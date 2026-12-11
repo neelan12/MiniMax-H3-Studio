@@ -165,8 +165,9 @@ async function health() {
   try {
     const r = await (await fetch("/api/health")).json();
     missing = r.missing || []; cloudOK = !!r.cloud; ready = r.state === "ready" && !missing.length;
+    if (r.cloud_only) { setDisp($("mLaptop"), "none"); if (mode !== "cloud") setMode("cloud"); }  // no NVIDIA GPU: Cloud only
     setText($("eng"), missing.length ? "Setup not finished: " + missing.length + " model file(s) missing" : r.msg);
-    setCls($("dot"), "dot " + (missing.length || r.state === "error" ? "error" : r.state === "ready" ? "ready" : ""));
+    setCls($("dot"), "dot " + (missing.length || r.state === "error" ? "error" : (r.state === "ready" || (r.cloud_only && cloudOK)) ? "ready" : ""));
     const c = r.connect || {};
     setText($("connect"), cloudOK ? "✓ Modal connected" : c.state === "running" ? "Connecting…" : "Connect Modal");
     if ($("connect").classList.contains("done") !== cloudOK) $("connect").classList.toggle("done", cloudOK);

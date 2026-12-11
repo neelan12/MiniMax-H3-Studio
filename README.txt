@@ -2,12 +2,20 @@ MINIMAX H3 STUDIO  -  MiniMax H3 video + sound on your own PC (free, no credits,
 =========================================================================================
 From the "Stickman Updates Tamil" YouTube tutorial  ->  youtube.com/@stickman-updates-tamil
 
-NEEDS: Windows 10/11, NVIDIA GPU with 8 GB VRAM or more, 16 GB RAM, about 40 GB free disk, internet.
+NEEDS: Windows 10/11 and internet.
+  Laptop mode : NVIDIA GPU with at least 4 GB VRAM (8 GB tested and recommended; 4-6 GB is much slower
+                and may run out of memory), 16 GB RAM, about 40 GB free disk.
+  Cloud mode  : any Windows laptop, no GPU needed - videos are made on Modal (free $30 credit every month).
+  No NVIDIA GPU or under 4 GB VRAM? The setup installs Cloud mode only (small download, no 40 GB models).
+  Note: 8 GB RAM is not 8 GB VRAM. VRAM is the memory on the NVIDIA graphics card.
 
 SETUP (one time)
  1. Make a folder C:\AI and extract this zip there, so you have  C:\AI\MiniMax-H3-Studio
  2. Double-click  "1 - Setup (first time only).bat"
-      - checks your GPU, downloads ComfyUI portable, the ComfyUI-GGUF node and the 5 MiniMax H3 files (~32 GB)
+      - checks your GPU (NVIDIA + VRAM)
+      - NVIDIA 8 GB+ : downloads ComfyUI portable, the ComfyUI-GGUF node and the 5 MiniMax H3 files (~32 GB)
+      - NVIDIA 4-6 GB: asks you  L = Laptop + Cloud  or  C = Cloud only
+      - no NVIDIA GPU / under 4 GB: installs Cloud mode only (small Python + Modal, a few minutes)
       - puts every file in the right folder by itself
       - if the internet breaks, just run it again: it continues where it stopped
       - if you already have ComfyUI portable in C:\AI or %USERPROFILE%\AI, it uses that one
@@ -27,12 +35,12 @@ MAKE A VIDEO
  so close other apps before you click Generate. With a petti video: about 16-22 minutes.
  The first time you use a petti video, H3 Studio downloads one more file (2.3 GB).
 
-CLOUD MODE (optional): Modal, 48 GB GPU, 1344x768, about 4 minutes per shot
+CLOUD MODE (optional on an NVIDIA PC, the only mode without one): Modal, 48 GB GPU, 1344x768, about 4 minutes per shot
  1. Free account at https://modal.com  (Starter plan = $30 free credit every month)
  2. In Modal: Settings > Usage & Billing > set a Workspace budget (for example $29) so you are never charged.
  3. In H3 Studio press "Connect Modal" (a browser tab opens -> Authorize). The first connect copies the models
     inside Modal: 15-25 minutes, one time.
- 4. Switch Laptop -> Cloud and Generate.
+ 4. Switch Laptop -> Cloud and Generate. (On a Cloud-only setup the Studio is already in Cloud mode.)
  H3 Studio shows the credit used this month (an estimate) and stops cloud jobs at $29.
 
 USING COMFYUI DIRECTLY

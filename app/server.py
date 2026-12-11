@@ -26,6 +26,8 @@ def _find_comfy():
 
 COMFY_DIR = _find_comfy()
 MODELS_DIR = os.path.join(COMFY_DIR, "ComfyUI", "models")
+# Cloud-only setup (no NVIDIA GPU / under 4 GB VRAM): no ComfyUI on this PC, every video is made on Modal
+CLOUD_ONLY = os.path.exists(os.path.join(ROOT, "cloud_only.txt")) and not os.path.exists(os.path.join(COMFY_DIR, "ComfyUI", "main.py"))
 COMFY = "http://127.0.0.1:8188"
 PORT = 7865
 OUT = os.path.join(HERE, "outputs"); os.makedirs(OUT, exist_ok=True)
@@ -71,7 +73,7 @@ def credit():
     except Exception as e: return {"connected": False, "error": str(e)[:200]}
 
 
-def missing_files(): return [n for d, n in FILES if not os.path.exists(os.path.join(MODELS_DIR, d, n))]
+def missing_files(): return [] if CLOUD_ONLY else [n for d, n in FILES if not os.path.exists(os.path.join(MODELS_DIR, d, n))]
 
 
 # ---------------- ComfyUI engine ----------------
@@ -83,6 +85,8 @@ def comfy_up():
 
 
 def start_engine():
+    if CLOUD_ONLY:
+        engine.update(state="cloud_only", msg="Cloud-only setup: videos are made on Modal cloud"); return
     if comfy_up():
         engine.update(state="ready", msg="Engine ready"); return
     py = os.path.join(COMFY_DIR, "python_embeded", "python.exe")
@@ -203,7 +207,7 @@ def run_job(jid, req):
         out = os.path.join(OUT, stem + ".mp4")
         if cloud:  # Modal L40S 48 GB, bigger model, 1344x768; credit ledger in cloud/usage.json
             HC = cloud_mod(); st = HC.status()
-            if st["blocked"]: raise RuntimeError(f"Modal free credit almost used (${st['spent']} of $30 this month). Switch to Laptop until next month.")
+            if st["blocked"]: raise RuntimeError(f"Modal free credit almost used (${st['spent']} of $30 this month). " + ("Cloud is off until next month." if CLOUD_ONLY else "Switch to Laptop until next month."))
             refs = []
             if sheet:
                 refs = [os.path.join(OUT, f"_sheet_{jid}.png")]; sheet.save(refs[0])
@@ -279,7 +283,7 @@ def _clean(line):
 
 def connect_modal():
     """Same four steps as doing it by hand in a terminal: install modal, authorize in the browser, deploy the cloud app, copy the models (cloud side)."""
-    py = os.path.join(COMFY_DIR, "python_embeded", "python.exe"); cdir = os.path.join(ROOT, "cloud")
+    py = sys.executable; cdir = os.path.join(ROOT, "cloud")  # the Python this Studio runs on (ComfyUI's, or H3_python on a cloud-only PC)
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
 
     def step(n, msg, args, cwd=None):
@@ -318,7 +322,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, open(os.path.join(HERE, "index.html"), "rb").read(), "text/html; charset=utf-8")
         if p == "/api/health":
             if engine["state"] == "ready" and not comfy_up(): threading.Thread(target=start_engine, daemon=True).start()
-            return self.send(200, {"state": engine["state"], "msg": engine["msg"], "missing": missing_files(), "cloud": cloud_ready(), "connect": connect})
+            return self.send(200, {"state": engine["state"], "msg": engine["msg"], "missing": missing_files(), "cloud": cloud_ready(), "cloud_only": CLOUD_ONLY, "connect": connect})
         if p == "/api/credit":
             return self.send(200, credit())
         if p == "/api/status":
@@ -345,6 +349,7 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/generate":
             req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             cloud = req.get("mode") == "cloud"
+            if not cloud and CLOUD_ONLY: return self.send(400, {"error": "Laptop mode needs an NVIDIA GPU (at least 4 GB VRAM, 8 GB recommended). This PC uses Cloud mode."})
             if cloud and not cloud_ready(): return self.send(400, {"error": "Cloud is not connected yet. Press Connect Modal first."})
             if not cloud and missing_files(): return self.send(400, {"error": 'Model files are missing. Run "1 - Setup (first time only).bat" again - it continues where it stopped.'})
             if not cloud and engine["state"] != "ready": return self.send(503, {"error": engine["msg"]})
