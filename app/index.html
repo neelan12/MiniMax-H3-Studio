@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniMax H3 Studio</title>
+<style>
+  :root { --bg:#0d1015; --panel:#151a22; --panel2:#0f131a; --line:#262d39; --text:#eaedf3; --muted:#93a0b2; --amber:#ffa51f; --teal:#27d3c3; --ok:#3fbf7f; --err:#ef5b5b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 28px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:20px; letter-spacing:.2px; white-space:nowrap; } h1 b { color:var(--amber); } h1 i { font-style:normal; color:var(--teal); }
+  .right { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+  .pill { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); background:var(--panel); border:1px solid var(--line); padding:7px 13px; border-radius:999px; white-space:nowrap; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--amber); box-shadow:0 0 8px var(--amber); }
+  .dot.ready { background:var(--ok); box-shadow:0 0 8px var(--ok); } .dot.error { background:var(--err); box-shadow:0 0 8px var(--err); }
+  .switch { display:flex; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .switch button { border:0; background:transparent; color:var(--muted); font:inherit; font-weight:600; padding:7px 18px; border-radius:999px; cursor:pointer; }
+  .switch button.on { background:var(--amber); color:#1b1204; } .switch button#mCloud.on { background:var(--teal); color:#03211e; }
+  #connect { border:1px solid var(--teal); background:transparent; color:var(--teal); font:inherit; font-weight:600; padding:7px 15px; border-radius:999px; cursor:pointer; }
+  #connect.done { border-color:var(--line); color:var(--ok); cursor:default; }
+  .meter { width:70px; height:6px; border-radius:99px; background:#0b0e13; overflow:hidden; } .meter i { display:block; height:100%; background:var(--teal); }
+  main { display:grid; grid-template-columns:minmax(360px, 500px) 1fr; gap:22px; padding:22px 28px; max-width:1500px; margin:auto; }
+  @media (max-width: 950px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  label.t { display:block; font-weight:600; margin:16px 0 7px; } label.t:first-child { margin-top:0; }
+  .hint { color:var(--muted); font-size:12.5px; font-weight:400; }
+  .slots { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .slot { border:2px dashed #37404e; border-radius:12px; height:132px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--muted); cursor:pointer; overflow:hidden; position:relative; padding:8px; font-size:12.5px; }
+  .slot b { color:var(--text); font-size:14px; display:block; margin-bottom:2px; } .slot .ic { font-size:22px; line-height:1; margin-bottom:6px; }
+  .slot.over, .slot:hover { border-color:var(--amber); } .slot.full { border-style:solid; border-color:#3d4757; padding:0; }
+  .slot img, .slot video { width:100%; height:100%; object-fit:cover; display:block; transform:translateZ(0); }
+  .slot { contain:layout paint; }
+  .slot .tag { position:absolute; left:6px; bottom:6px; background:rgba(8,10,14,.82); color:var(--text); font-size:11.5px; padding:2px 8px; border-radius:99px; }
+  .slot .x { position:absolute; right:6px; top:6px; width:22px; height:22px; border-radius:50%; background:rgba(8,10,14,.82); color:var(--text); line-height:22px; font-size:13px; }
+  textarea, input[type=text] { width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font:inherit; }
+  textarea { min-height:128px; resize:vertical; }
+  .seg { display:flex; gap:8px; } .seg button { flex:1; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:9px; font:inherit; cursor:pointer; }
+  .seg button.on { border-color:var(--amber); background:#2a1f0c; color:#ffe0ad; } .seg button:disabled { opacity:.35; cursor:not-allowed; }
+  details { margin-top:12px; color:var(--muted); } summary { cursor:pointer; }
+  #go { width:100%; margin-top:18px; padding:14px; border:0; border-radius:12px; background:linear-gradient(90deg,var(--amber),#ffcf6a); color:#1b1204; font-weight:700; font-size:16px; cursor:pointer; }
+  body.cloud #go { background:linear-gradient(90deg,var(--teal),#8ef0e6); color:#03211e; }
+  #go:disabled { opacity:.45; cursor:not-allowed; }
+  .stage { font-weight:600; } .bar { height:10px; background:var(--panel2); border-radius:999px; overflow:hidden; margin:10px 0 6px; border:1px solid var(--line); }
+  .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--amber),var(--teal)); transition:width .6s; }
+  .meta { display:flex; justify-content:space-between; color:var(--muted); font-size:13px; }
+  #out video { width:100%; max-height:62vh; background:#000; border-radius:12px; margin-top:12px; }
+  .dl { display:inline-block; margin-top:12px; padding:11px 18px; background:var(--ok); color:#06210f; font-weight:700; border-radius:10px; text-decoration:none; }
+  .err { color:var(--err); margin-top:10px; white-space:pre-wrap; }
+  .empty { color:var(--muted); text-align:center; padding:90px 10px; }
+  .hist { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; margin-top:12px; }
+  .hist a { color:var(--text); text-decoration:none; background:var(--panel2); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:12.5px; }
+  .hist video { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#000; }
+  .hist div { padding:7px 9px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  h2 { font-size:16px; margin:0 0 4px; }
+  #cbox { display:none; margin:0 28px; margin-top:16px; } #cbox pre { margin:8px 0 0; color:var(--muted); font:12.5px/1.5 Consolas, monospace; max-height:150px; overflow:auto; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>MiniMax H3</b> <i>Studio</i></h1>
+  <div class="right">
+    <div class="switch" id="mode"><button id="mLaptop" class="on">Laptop</button><button id="mCloud">Cloud</button></div>
+    <button id="connect">Connect Modal</button>
+    <div class="pill" id="credit" title="Estimated Modal free credit used this month. Cloud mode stops at $29 of $30.">Cloud credit: —</div>
+    <div class="pill"><i class="dot" id="dot"></i><span id="eng">Starting the video engine…</span></div>
+  </div>
+</header>
+<div class="card" id="cbox"><div class="stage" id="cmsg"></div><div class="bar"><i id="cfill"></i></div><pre id="clog"></pre></div>
+<main>
+  <section class="card">
+    <label class="t">1. Inputs <span class="hint">(moonum optional - drag &amp; drop or click)</span></label>
+    <div class="slots">
+      <div class="slot" id="sImage" data-accept="image/*"><div class="ic">🖼</div><b>Image</b>Start frame</div>
+      <div class="slot" id="sPreviz" data-accept="video/*"><div class="ic">🎥</div><b>Petti video</b>Camera reference</div>
+      <div class="slot" id="sSheet" data-accept="image/*"><div class="ic">🧍</div><b>Character sheet</b>Hero / car / product</div>
+    </div>
+    <input type="file" id="file" hidden>
+    <div class="hint" id="ihint" style="margin-top:7px;min-height:38px"></div>
+
+    <label class="t">2. Prompt <span class="hint">(enna nadakkanum, enna sound, yaar enna pesanum - English works best)</span></label>
+    <textarea id="prompt" placeholder="A steam train crosses a stone bridge over a river at sunrise, thick white smoke rising. Sound: the engine chugging and a long whistle. Slow cinematic tracking shot."></textarea>
+
+    <label class="t">3. Length</label>
+    <div class="seg" id="secs"><button data-v="5" class="on">5 sec</button><button data-v="8">8 sec</button><button data-v="10">10 sec</button><button data-v="15">15 sec</button></div>
+    <div class="hint" id="shint" style="margin-top:6px;min-height:38px"></div>
+
+    <details><summary>More options</summary>
+      <label class="t">Shape <span class="hint">(used when there is no image or petti video)</span></label>
+      <div class="seg" id="shape"><button data-v="16:9" class="on">16:9</button><button data-v="1:1">1:1</button><button data-v="9:16">9:16</button></div>
+      <label class="t">Seed <span class="hint">(same seed = same result)</span></label>
+      <input type="text" id="seed" placeholder="random" style="width:140px">
+    </details>
+
+    <button id="go" disabled>Generate</button>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section>
+    <div class="card" id="out"><div class="empty">Unga video inga varum.</div></div>
+    <div class="card" style="margin-top:18px"><h2>Recent videos</h2><div class="hist" id="hist"></div></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const IN = { image: null, previz: null, sheet: null };   // File objects
+const URLS = {};
+const SLOT = { sImage: "image", sPreviz: "previz", sSheet: "sheet" };
+const BASE = {}; for (const id in SLOT) BASE[id] = $(id).innerHTML;
+let mode = "laptop", secs = "5", shape = "16:9", ready = false, missing = [], cloudOK = false, polling = null, CREDIT = null, target = null;
+
+// inputs
+function setSlot(id, file) {
+  const el = $(id), key = SLOT[id];
+  if (URLS[id]) { URL.revokeObjectURL(URLS[id]); URLS[id] = null; }
+  if (!file) { IN[key] = null; el.classList.remove("full"); el.innerHTML = BASE[id]; hints(); check(); return; }
+  IN[key] = file; URLS[id] = URL.createObjectURL(file);
+  const media = document.createElement(key === "previz" ? "video" : "img");
+  if (key === "previz") { media.muted = true; media.loop = true; media.autoplay = true; media.playsInline = true; media.setAttribute("disablepictureinpicture", ""); }
+  media.src = URLS[id];
+  const show = () => {
+    el.classList.add("full"); el.replaceChildren(media);
+    el.insertAdjacentHTML("beforeend", `<span class="tag">${el.dataset.name}</span><span class="x" title="Remove">✕</span>`);
+    el.querySelector(".x").onclick = (e) => { e.stopPropagation(); setSlot(id, null); };
+    hints(); check();
+  };
+  // swap the slot only when the picture is ready, so it never shows an empty frame
+  if (key === "previz") media.addEventListener("loadeddata", show, { once: true }); else media.decode().then(show, show);
+}
+const asData = (f) => new Promise((ok, no) => { if (!f) return ok(null); const rd = new FileReader(); rd.onload = () => ok(rd.result); rd.onerror = no; rd.readAsDataURL(f); });
+for (const id in SLOT) {
+  const el = $(id); el.dataset.name = el.querySelector("b").textContent;
+  el.onclick = () => { target = id; $("file").accept = el.dataset.accept; $("file").value = ""; $("file").click(); };
+  el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
+  el.ondragleave = () => el.classList.remove("over");
+  el.ondrop = (e) => { e.preventDefault(); el.classList.remove("over"); setSlot(id, e.dataTransfer.files[0]); };
+}
+$("file").onchange = (e) => setSlot(target, e.target.files[0]);
+function seg(id, set) { for (const b of $(id).children) b.onclick = () => { for (const x of $(id).children) x.classList.remove("on"); b.classList.add("on"); set(b.dataset.v); hints(); }; }
+seg("secs", (v) => (secs = v)); seg("shape", (v) => (shape = v));
+$("prompt").oninput = check;
+
+// laptop / cloud
+function setMode(m) {
+  mode = m; $("mLaptop").classList.toggle("on", m === "laptop"); $("mCloud").classList.toggle("on", m === "cloud"); document.body.classList.toggle("cloud", m === "cloud");
+  hints(); check();
+}
+$("mLaptop").onclick = () => setMode("laptop");
+$("mCloud").onclick = () => setMode("cloud");
+function hints() { _hints(); }
+function _hints() {
+  const cam = !!IN.previz;
+  setText($("shint"), mode === "cloud"
+    ? "Cloud: Modal 48 GB GPU, 1344x768. Oru shot ~4 nimisham, free credit-la irundhu konjam pogum."
+    : cam ? "Laptop + petti video: 736x416, 5 sec shot-ku ~16-22 nimisham (8 GB GPU)."
+          : "Laptop: 864x480, unga PC-laye odum (8 GB GPU). Credit illa, limit illa.");
+  setText($("ihint"), IN.sheet && mode === "cloud" ? "Character sheet: prompt-la andha hero / car-a solra idathula 'from <Picture 1>' nu ezhudhunga." : IN.sheet && mode === "laptop" ? "Character sheet Cloud mode-la velai seiyum. Laptop-la adha Image-aa podunga." : cam ? "Petti video: camera-vum layout-um idha follow pannum; action-a prompt-la sollunga." : "");
+}
+
+// engine + cloud status  (set* helpers touch the page only when the value changes)
+const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+const setCls = (el, v) => { if (el.className !== v) el.className = v; };
+const setDisp = (el, v) => { if (el.style.display !== v) el.style.display = v; };
+async function health() {
+  try {
+    const r = await (await fetch("/api/health")).json();
+    missing = r.missing || []; cloudOK = !!r.cloud; ready = r.state === "ready" && !missing.length;
+    setText($("eng"), missing.length ? "Setup not finished: " + missing.length + " model file(s) missing" : r.msg);
+    setCls($("dot"), "dot " + (missing.length || r.state === "error" ? "error" : r.state === "ready" ? "ready" : ""));
+    const c = r.connect || {};
+    setText($("connect"), cloudOK ? "✓ Modal connected" : c.state === "running" ? "Connecting…" : "Connect Modal");
+    if ($("connect").classList.contains("done") !== cloudOK) $("connect").classList.toggle("done", cloudOK);
+    if (c.state === "running" || c.state === "error") {
+      setDisp($("cbox"), "block"); setText($("cmsg"), c.state === "error" ? "Connect Modal stopped: " + c.msg : `Connect Modal  -  step ${c.step} of ${c.steps}: ${c.msg}`);
+      const w = Math.round((100 * (c.step - 0.5)) / c.steps) + "%"; if ($("cfill").style.width !== w) $("cfill").style.width = w; setText($("clog"), (c.log || []).slice(-8).join("\n"));
+    } else if (c.state === "done") { setDisp($("cbox"), "none"); }
+    check();
+  } catch { setText($("eng"), "H3 Studio is not running - double-click '2 - Start H3 Studio.bat'"); setCls($("dot"), "dot error"); }
+}
+async function credit() {
+  try {
+    const c = await (await fetch("/api/credit")).json(); CREDIT = c; const el = $("credit");
+    if (!c.connected) { setText(el, "Cloud credit: —"); el.style.color = ""; return; }
+    const h = `Cloud credit: $${c.spent.toFixed(2)} used of $30 <span class="meter"><i style="width:${Math.min(100, (c.spent / 30) * 100)}%"></i></span>`;
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    el.style.color = c.blocked ? "var(--err)" : c.warn ? "var(--amber)" : "var(--text)";
+  } catch {}
+}
+$("connect").onclick = async () => { if (cloudOK) return; await fetch("/api/modal/connect", { method: "POST" }); health(); };
+setInterval(health, 3000); health(); credit(); setInterval(credit, 20000);
+
+function check() {
+  const ok = mode === "cloud" ? cloudOK : ready, dis = !(ok && $("prompt").value.trim() && !polling);
+  if ($("go").disabled !== dis) $("go").disabled = dis;
+  setText($("go"), mode === "cloud" ? (cloudOK ? "Generate on Cloud" : "Connect Modal first") : "Generate");
+}
+
+// generate
+$("go").onclick = async () => {
+  $("err").textContent = "";
+  $("go").disabled = true;
+  const [image, previz, sheet] = await Promise.all([asData(IN.image), asData(IN.previz), asData(IN.sheet)]);
+  const body = { mode, prompt: $("prompt").value, seconds: secs, shape, seed: $("seed").value, image, previz, sheet };
+  const r = await fetch("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) { $("err").textContent = d.error; check(); return; }
+  $("out").innerHTML = `<div class="stage" id="stage">Starting…</div><div class="bar"><i id="fill"></i></div><div class="meta"><span id="el">0:00</span><span>${mode === "cloud" ? "Cloud · Modal 48 GB" : "Laptop · this PC"} · ${secs} sec</span></div>`;
+  polling = setInterval(() => poll(d.id), 1500); check();
+};
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+async function poll(id) {
+  const j = await (await fetch("/api/status?id=" + id)).json();
+  if ($("stage")) { $("stage").textContent = j.stage; $("fill").style.width = Math.round((j.progress || 0) * 100) + "%"; $("el").textContent = mmss(j.elapsed || 0); }
+  if (j.state === "done" || j.state === "error") {
+    clearInterval(polling); polling = null; check(); credit();
+    if (j.state === "done") {
+      $("out").innerHTML = `<div class="stage">Ready in ${mmss(j.seconds)}${j.cost ? "  ·  about $" + j.cost.toFixed(2) + " of cloud credit" : ""}</div><video src="${j.video}" controls autoplay loop></video><a class="dl" href="${j.video}?download=1">⬇ Download MP4</a> <a class="dl" style="background:var(--amber)" href="#" onclick="useLast('${j.last}');return false">↪ Continue from last frame</a>`;
+      recent();
+    } else $("out").innerHTML = `<div class="err">${j.error}</div>`;
+  }
+}
+function useLast(url) { fetch(url).then((r) => r.blob()).then((b) => { setSlot("sImage", new File([b], "last.png", { type: "image/png" })); window.scrollTo({ top: 0, behavior: "smooth" }); }); }
+async function recent() {
+  const items = await (await fetch("/api/history")).json();
+  $("hist").innerHTML = items.length ? items.map((v) => `<a href="${v.video}?download=1" title="${(v.prompt || "").replace(/"/g, "'")}"><video src="${v.video}#t=0.5" muted preload="metadata"></video><div>${v.mode === "cloud" ? "☁ " : "💻 "}${v.prompt || v.video}</div></a>`).join("") : `<div class="hint">No videos yet.</div>`;
+}
+recent(); hints();
+</script>
+</body>
+</html>
