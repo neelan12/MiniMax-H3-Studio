@@ -4,7 +4,7 @@ One-click **MiniMax H3** for Windows: make **AI video with sound** (engine noise
 
 From the Tamil tutorial on **[Stickman Updates Tamil](https://www.youtube.com/@stickman-updates-tamil)**.
 
-**⬇ Download:** [MiniMax-H3-Studio.zip](https://github.com/neelan12/MiniMax-H3-Studio/releases/latest/download/MiniMax-H3-Studio.zip) → extract → double-click **`1 - Setup (first time only).bat`**
+**⬇ Download:** [MiniMax-H3-Studio.zip](https://github.com/neelan12/MiniMax-H3-Studio/raw/main/MiniMax-H3-Studio.zip) → extract → double-click **`1 - Setup (first time only).bat`**
 
 ## What it does
 - Downloads ComfyUI portable, the ComfyUI-GGUF node and the MiniMax H3 files (~32 GB) and puts every file in the right folder
